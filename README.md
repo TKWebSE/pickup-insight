@@ -25,8 +25,8 @@
 - 話題の流れをタイムラインで表示（例：日常→趣味→価値観→次に聞きたい話題）。
 - 会話の手応えを0〜100点で主観的に記録し、時間に沿ったグラフにする。点数は相手の実際の好感度を測定したものではなく、自分の手応えや会話スキルの自己評価。
 - 根拠として相手の自発的な発言、質問、話題のつながり、自分の感想などを自由記述。
-- 終了後、良かった点・悪かった点・改善点・次回試すことをレビュー。次回の実施結果と比較できる。
-- AIレビューは本人が選択した匿名化済みメモのみを使う。AIの提案・本人の評価と記録された事実は分離。自動送信や無断録音はしない。
+- 終了後、良かった点・悪かった点・次回やること（改善点を具体的な行動にする）の3項目でレビュー。次回の実施結果と比較できる。
+- AIレビューは本人が選択した匿名化済みメモのみを使い、3項目を一緒に考える補助とする。AIの提案・本人の評価と記録された事実は分離。自動送信や無断録音はしない。
 
 ### デート・活動結果
 
@@ -47,7 +47,7 @@
 | --- | --- |
 | 人物一覧・詳細 | プロフィール、タグ、過去の会話、自由メモ |
 | 通話ログ | タイムライン、話題追加、手応えグラフ |
-| 振り返り | 良かった点・悪かった点・改善点・次回試すこと |
+| 振り返り | 良かった点・悪かった点・次回やること |
 | デート記録 | 費用・時間・活動目標・結果 |
 | 分析 | 期間別の活動集計・費用・推移 |
 
@@ -61,7 +61,7 @@ SQLite や Supabase は採用しない。常時リアルタイム更新は必須
 | Sessions | session_id, person_id, datetime, duration_minutes, session_type, summary |
 | Topics | topic_id, session_id, sequence, elapsed_minutes, topic, notes, self_rating, rating_reason |
 | Activities | activity_id, person_id, date, duration_minutes, travel_cost, food_cost, other_cost, stage, goal, result, notes |
-| Reviews | review_id, session_id, activity_id, good, bad, improvement, next_try, ai_review |
+| Reviews | review_id, session_id, activity_id, good, bad, next_action |
 
 IDによってデータを関連づける。各列の必須性・バリデーション・追加項目は詳細設計で確定する。既存の本人限定Webアプリのように、Google Apps Script等でスプレッドシートと連携する方式を候補とする（実装方式・本人限定アクセスは別途検証）。
 
