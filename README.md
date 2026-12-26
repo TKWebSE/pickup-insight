@@ -30,14 +30,14 @@
 
 ### デート・活動結果
 
-- 日時、人物ID、所要時間、費用（交通・飲食・その他）、合計。
-- 自分で設定した活動目標と結果（達成・未達・未判定）、振り返りメモ。段階・結果の種類は任意追加できる。
-- 連絡、通話、対面、次の約束などの各段階を記録して振り返る。記録は本人の活動結果として扱い、相手の価値や意思を点数化しない。
+- 人物ID、開始日時・終了日時（翌日にまたがる場合も日付を含む）、所要時間（分、開始・終了日時から算出）、本人が支払った合計費用（円）。
+- 活動結果は○（本人の活動目標を達成）または×（未達）で記録し、未記録は空欄とする。
+- 自由記述メモに、自分の発言、会話の流れ、手応え、結果の自己評価・改善点などを残す。相手の意思や価値を点数化しない。
 
 ### 分析
 
 - 集計期間（週・月・任意の期間）。
-- 通話数、デート数、活動の各段階の移行率、目標達成率、未判定数、総費用、平均費用、達成1件あたりの平均費用、平均所要時間。
+- 通話数、デート数、○×の件数、目標達成率、未記録数、総費用、平均費用、達成1件あたりの平均費用、平均所要時間。
 - 分母と対象期間を明示。分母0の場合は算出しない。カスタム項目は必要に応じ追加。
 - 過去のレビューと改善実績を検索・比較。
 
@@ -60,7 +60,7 @@ SQLite や Supabase は採用しない。常時リアルタイム更新は必須
 | People | person_id, display_name, profile_notes, tags, created_at, updated_at |
 | Sessions | session_id, person_id, datetime, duration_minutes, session_type, summary |
 | Topics | topic_id, session_id, sequence, elapsed_minutes, topic, notes, self_rating, rating_reason |
-| Activities | activity_id, person_id, date, duration_minutes, travel_cost, food_cost, other_cost, stage, goal, result, notes |
+| Activities | activity_id, person_id, started_at, ended_at, duration_minutes, cost_yen, result, notes |
 | Reviews | review_id, session_id, activity_id, good, bad, next_action |
 
 IDによってデータを関連づける。各列の必須性・バリデーション・追加項目は詳細設計で確定する。既存の本人限定Webアプリのように、Google Apps Script等でスプレッドシートと連携する方式を候補とする（実装方式・本人限定アクセスは別途検証）。
