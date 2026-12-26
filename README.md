@@ -14,14 +14,14 @@
 
 ### 人物プロフィール
 
-- 人物ID、表示名（ニックネーム等）、自由記述メモ、興味・価値観、タグ。
+- 人物ID、呼び名（ニックネーム等）、年齢または年代、職種、趣味・関心、本人が話した価値観、知り合った経緯や共通の話題、本人の会話の希望、自由メモ、自分の印象、タグ。分からない項目は空欄、必要以上の詳細は保存しない。
 - 会話履歴とリンク。情報の取得日・出典を保存。
 - 相手が話した事実、自分の観察・印象、未確認の仮説を区別する。項目やタグを後から追加可能。
 
 ### 通話・会話ログ
 
-- 通話セッションを作成（日時、長さ、対象人物）。標準30分、任意の長さにも対応。
-- 1話題1行で、経過時間・順番・話題・自由記述メモ・自己評価を記録。途中の挿入、修正、並べ替え。
+- 通話専用の別シートは作らず、会話IDで話題ログをグループ化する。人物IDと会話開始日時を同じ会話の各行に記録する。
+- 1話題1行で、順番・開始からの経過時間・話題ごとの所要時間・話題・自由記述メモ・自己評価を記録。途中の挿入、修正、並べ替え。
 - 話題の流れをタイムラインで表示（例：日常→趣味→価値観→次に聞きたい話題）。
 - 会話の手応えを0〜100点で主観的に記録し、時間に沿ったグラフにする。点数は相手の実際の好感度を測定したものではなく、自分の手応えや会話スキルの自己評価。
 - 根拠として相手の自発的な発言、質問、話題のつながり、自分の感想などを自由記述。
@@ -33,6 +33,11 @@
 - 人物ID、開始日時・終了日時（翌日にまたがる場合も日付を含む）、所要時間（分、開始・終了日時から算出）、本人が支払った合計費用（円）。
 - 活動結果は○（本人の活動目標を達成）または×（未達）で記録し、未記録は空欄とする。
 - 自由記述メモに、自分の発言、会話の流れ、手応え、結果の自己評価・改善点などを残す。相手の意思や価値を点数化しない。
+
+### 共通ナレッジ
+
+- 職業や趣味などについて、公開資料に基づく基礎知識・業務背景・自然な話題例・参考URL・確認日を蓄積する。人物個別の情報と分離する。
+- 特定の職業の人が必ず同じ悩みを持つと決めつけず、本人の経験や希望を尋ね、理解を深める。共感の効果や相手の気持ちを保証しない。
 
 ### 分析
 
@@ -50,6 +55,7 @@
 | 振り返り | 良かった点・悪かった点・次回やること |
 | デート記録 | 費用・時間・活動目標・結果 |
 | 分析 | 期間別の活動集計・費用・推移 |
+| 共通ナレッジ | 職業・趣味等の背景知識、出典、話題の参考 |
 
 ## 4. データベース：Google スプレッドシート
 
@@ -57,13 +63,13 @@ SQLite や Supabase は採用しない。常時リアルタイム更新は必須
 
 | シート | 初期列の候補 |
 | --- | --- |
-| People | person_id, display_name, profile_notes, tags, created_at, updated_at |
-| Sessions | session_id, person_id, datetime, duration_minutes, session_type, summary |
-| Topics | topic_id, session_id, sequence, elapsed_minutes, topic, notes, self_rating, rating_reason |
+| People | person_id, display_name, age_or_range, occupation, interests, values, shared_context, conversation_preferences, profile_notes, impressions, tags, created_at, updated_at |
+| Topics | topic_id, session_id, person_id, conversation_started_at, sequence, elapsed_minutes, duration_minutes, topic, notes, self_rating, rating_reason |
 | Activities | activity_id, person_id, started_at, ended_at, duration_minutes, cost_yen, result, notes |
 | Reviews | review_id, session_id, activity_id, good, bad, next_action |
+| Knowledge | knowledge_id, category, subject, knowledge, conversation_hint, source_url, verified_at, notes |
 
-IDによってデータを関連づける。各列の必須性・バリデーション・追加項目は詳細設計で確定する。既存の本人限定Webアプリのように、Google Apps Script等でスプレッドシートと連携する方式を候補とする（実装方式・本人限定アクセスは別途検証）。
+IDによってデータを関連づける。人物ID・話題ID・活動ID・レビューID・ナレッジIDは固定UUIDで一意に管理。会話IDは同じ会話の各話題で共有し、Reviewsから参照する。各列の必須性・バリデーション・追加項目は詳細設計で確定する。既存の本人限定Webアプリのように、Google Apps Script等でスプレッドシートと連携する方式を候補とする（実装方式・本人限定アクセスは別途検証）。
 
 ## 5. プライバシー・セキュリティ
 
