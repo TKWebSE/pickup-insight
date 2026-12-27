@@ -1,4 +1,5 @@
 import {demoStore,newSession,summarize} from './model.mjs';
+import {drawChart} from './chart.mjs';
 const $=id=>document.getElementById(id);
 let db=demoStore(),sessionId=db.snapshot().Topics[0]?.session_id??newSession(),filter={from:'',to:''};
 const select=$('session-select'),topicForm=$('topic-form'),reviewForm=$('review-form'),reviewSelect=$('review-select');
@@ -41,6 +42,7 @@ function render(){
  f.person_id.disabled=Boolean(current);f.conversation_started_at.readOnly=Boolean(current);
  if(current){f.person_id.value=current.person_id;f.conversation_started_at.value=localValue(current.conversation_started_at);}
  const ordered=rows.Topics.filter(r=>r.session_id===sessionId).sort((a,b)=>a.sequence-b.sequence);
+ drawChart($('chart'),ordered);
  put($('timeline'),ordered.map(r=>{
  const n=el('li'), time=el('p',`#${r.sequence}  ·  ${r.elapsed_minutes}〜${r.elapsed_minutes+r.duration_minutes} 分`,'meta');
  n.append(time,el('h3',r.topic),el('p',r.notes),el('p',r.self_rating==null?'自己評価：未記録':`自己評価：${r.self_rating}/100`));
@@ -78,4 +80,12 @@ select.addEventListener('change',()=>{sessionId=select.value;topicForm.reset();r
 reviewSelect.addEventListener('change',()=>renderReviewEditor(db.snapshot()));
 $('new-session').addEventListener('click',()=>{sessionId=newSession();topicForm.reset();render();topicForm.elements.person_id.focus();});
 $('reset').addEventListener('click',()=>{if(!confirm('試作の入力をすべて削除して架空サンプルに戻しますか？'))return;db=demoStore();sessionId=db.snapshot().Topics[0].session_id;filter={from:'',to:''};document.querySelectorAll('form').forEach(f=>f.reset());render();renderReviewEditor(db.snapshot());info('架空サンプルに戻しました。');});
-render();
+// 今見ている区画を切り替えに示す。
+const links=new Map([...document.querySelectorAll('nav a')].map(a=>[a.hash.slice(1),a]));
+const mark=()=>{
+ const line=innerHeight*.4,all=[...links.keys()],end=scrollY+innerHeight>=document.documentElement.scrollHeight-2;
+ const now=end?all.at(-1):all.filter(id=>$(id).getBoundingClientRect().top<=line).at(-1)??all[0];
+ for(const [id,a] of links)id===now?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current');
+};
+addEventListener('scroll',mark,{passive:true});addEventListener('resize',mark);
+render();mark();
