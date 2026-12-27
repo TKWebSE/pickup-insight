@@ -5,7 +5,7 @@ from pathlib import Path
 import os
 root=Path(__file__).resolve().parent
 files={"/": (root/"index.html").read_text(encoding="utf-8")}
-files.update({"/"+name:(root/name).read_text(encoding="utf-8") for name in ("style.css","model.mjs","app.mjs")})
+files.update({"/"+name:(root/name).read_text(encoding="utf-8") for name in ("style.css","model.mjs","app.mjs","chart.mjs")})
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path not in files:
@@ -14,6 +14,8 @@ class Handler(BaseHTTPRequestHandler):
         typ="text/html" if self.path=="/" else ("text/css" if self.path.endswith(".css") else "text/javascript")
         self.send_response(200);self.send_header("Content-Type",typ+"; charset=utf-8");self.end_headers();self.wfile.write(data)
     def log_message(self,*a):pass
+out=root/"test-output"
+out.mkdir(exist_ok=True)
 server=ThreadingHTTPServer(("127.0.0.1",0),Handler)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 with sync_playwright() as p:
@@ -63,8 +65,32 @@ with sync_playwright() as p:
     page.locator("#period button").click()
     assert "1,200 円" in page.locator("#metrics").inner_text()
     assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth")
+    # グラフ：未記録は 0 点にせず点線、名前は文字として表示する
+    page.locator("#topics").scroll_into_view_if_needed()
+    assert page.locator("#chart .topic").count()==2 and page.locator("#chart .span").count()==1 and page.locator("#chart .empty").count()==1
+    page.locator("#chart .topic").last.focus()
+    assert "次の話題" in page.locator("#chart figcaption").inner_text() and "未記録" in page.locator("#chart figcaption").inner_text()
     page.reload();page.locator("#timeline li").first.wait_for()
     assert page.locator("#people-list article").count()==1
+    # 画面幅ごとの配置：はみ出し、切り替えとの重なり、押せる大きさ
+    for name,width,height in (("small",320,568),("phone",390,844),("desktop",1280,800)):
+        phone=width<700
+        c=browser.new_context(viewport={"width":width,"height":height},device_scale_factor=2,has_touch=phone,is_mobile=phone,reduced_motion="reduce",timezone_id="Asia/Tokyo")
+        view=c.new_page(); view.on("pageerror",lambda e:errors.append(str(e)));view.on("request",lambda req:requests.append(req.url))
+        view.goto(f"http://127.0.0.1:{server.server_port}/");view.locator("#timeline li").first.wait_for()
+        assert view.evaluate("document.documentElement.scrollWidth-innerWidth")==0,name
+        small=view.evaluate("[...document.querySelectorAll('button,nav a,input,select')].filter(e=>e.offsetHeight<44||e.offsetWidth<44||(e.matches('a,button')&&e.scrollWidth>e.clientWidth)).map(e=>e.textContent||e.name)")
+        assert not small,(name,small)
+        assert view.locator("#chart .span").count()==2
+        for link,target in (("会話","topics"),("レビュー","review"),("共通知識","knowledge"),("分析","overview")):
+            view.locator("nav a",has_text=link).click()
+            view.locator(f'nav a[aria-current][href="#{target}"]').wait_for()
+            if target=="topics":
+                view.locator("#chart").scroll_into_view_if_needed();view.screenshot(path=out/f"{name}-topics.png")
+        view.screenshot(path=out/f"{name}-overview.png")
+        view.evaluate("scrollTo(0,1e6)")
+        if phone: assert view.evaluate("document.querySelector('nav').getBoundingClientRect().top>=document.querySelector('footer').getBoundingClientRect().bottom"),name
+        c.close()
     assert not errors, errors
     assert all(url.startswith("http://127.0.0.1:") for url in requests)
     print("Chromium mobile viewport: add person safely, new conversation, add topics, overnight activity, review, knowledge, filter, reload reset, no overflow/page error/external requests PASS")
