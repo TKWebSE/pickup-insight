@@ -90,12 +90,6 @@ section {
   align-items: center;
   gap: 14px;
 }
-.brand > span {
-  padding: 12px;
-  border-radius: 14px;
-  color: #120f2b;
-  font-weight: 750;
-}
 .notice {
   margin: 16px 0;
   padding: 12px 16px;
@@ -133,8 +127,7 @@ button {
   font-weight: 700;
   cursor: pointer;
 }
-button,
-.brand > span {
+button {
   background:
     linear-gradient(rgb(255 255 255 / 0.42), transparent 52%) border-box,
     linear-gradient(105deg, var(--accent), var(--accent-2)) border-box;

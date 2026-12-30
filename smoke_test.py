@@ -8,6 +8,12 @@ files={"/": (root/"index.html").read_text(encoding="utf-8")}
 files.update({"/"+name:(root/name).read_text(encoding="utf-8") for name in ("style.css","model.mjs","app.mjs","chart.mjs")})
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
+        if self.path in ("/icons/app.png", "/icons/apple-touch-icon.png", "/favicon.ico"):
+            self.send_response(200)
+            self.send_header("Content-Type", "image/x-icon" if self.path.endswith(".ico") else "image/png")
+            self.end_headers()
+            self.wfile.write((root/self.path[1:]).read_bytes())
+            return
         if self.path not in files:
             self.send_response(404); self.end_headers(); return
         data=files[self.path].encode("utf-8")
@@ -26,6 +32,10 @@ with sync_playwright() as p:
     page.on("request",lambda req:requests.append(req.url))
     page.goto(f"http://127.0.0.1:{server.server_port}/")
     page.locator("#timeline li").first.wait_for()
+    assert page.locator(".brand img").evaluate("img => img.naturalWidth") == 512
+    for rel, size in (("icon", 256), ("apple-touch-icon", 180)):
+        link = page.locator(f'link[rel="{rel}"]')
+        assert link.evaluate("async el => { const i = new Image(); i.src = el.href; await i.decode(); return i.naturalWidth }") == size
     assert page.locator("#timeline li").count()==2
     assert page.locator("#metrics").inner_text().find("850 円")>=0
     page.locator("#person-form [name=display_name]").fill("<img src=x onerror=alert(1)>")
